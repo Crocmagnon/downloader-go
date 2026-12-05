@@ -83,11 +83,14 @@ func Run(stdout, stderr io.Writer, headless bool, brwsr Browser, callback func(p
 	defer page.Close() //nolint:errcheck
 
 	if err := callback(page); err != nil {
-		if path, shotErr := saveScreenshot(page, "screenshots"); shotErr == nil {
-			return fmt.Errorf("%w (screenshot: %s)", err, path)
+		path, shotErr := saveScreenshot(page, "screenshots")
+		if shotErr != nil {
+			_, _ = fmt.Fprintf(stderr, "screenshot failed: %v\n", shotErr)
+
+			return err
 		}
 
-		return err
+		return fmt.Errorf("%w (screenshot: %s)", err, path)
 	}
 
 	if err := saveCookies(context, cookieFileName); err != nil {
