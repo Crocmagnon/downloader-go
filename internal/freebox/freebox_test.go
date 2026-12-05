@@ -1,0 +1,50 @@
+package freebox
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/Crocmagnon/downloader-go/internal/pw"
+	"github.com/mxschmitt/playwright-go"
+)
+
+// TestFillLoginForm runs against a snapshot of https://subscribe.free.fr/login/.
+// It skips when Playwright isn't available (e.g. inside the nix build sandbox).
+func TestFillLoginForm(t *testing.T) {
+	if os.Getenv("PLAYWRIGHT_DRIVER_PATH") == "" {
+		t.Skip("PLAYWRIGHT_DRIVER_PATH not set, run inside `nix develop`")
+	}
+
+	fixture, err := filepath.Abs("testdata/login.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(t.TempDir()) // pw.Run writes cookies.json in the working directory
+
+	err = pw.Run(io.Discard, io.Discard, true, pw.BrowserDefault, func(page playwright.Page) error {
+		if _, err := page.Goto("file://" + fixture); err != nil {
+			return err
+		}
+
+		if err := fillLoginForm(page, "user", "secret"); err != nil {
+			t.Errorf("fillLoginForm: %v", err)
+			return nil
+		}
+
+		got, err := page.Evaluate("() => window.submitted")
+		if err != nil {
+			return err
+		}
+		m, ok := got.(map[string]any)
+		if !ok || m["login"] != "user" || m["pass"] != "secret" {
+			t.Errorf("submitted = %v, want login=user pass=secret", got)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

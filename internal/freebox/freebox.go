@@ -32,6 +32,10 @@ func login(page playwright.Page, identifier, password string) error {
 		return fmt.Errorf("going to: %w", err)
 	}
 
+	return fillLoginForm(page, identifier, password)
+}
+
+func fillLoginForm(page playwright.Page, identifier, password string) error {
 	if err := page.Locator("#login_b").Fill(identifier); err != nil {
 		return fmt.Errorf("typing identifier: %w", err)
 	}
@@ -40,7 +44,7 @@ func login(page playwright.Page, identifier, password string) error {
 		return fmt.Errorf("typing password: %w", err)
 	}
 
-	if err := page.Locator("#ok").Click(); err != nil {
+	if err := page.Locator("#log_form button[type=submit]").Click(); err != nil {
 		return fmt.Errorf("clicking login button: %w", err)
 	}
 

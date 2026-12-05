@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Espace Abonné Freebox</title>
+<script>
+  // Stands in for do_login.pl: record the submission instead of navigating.
+  document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("log_form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      window.submitted = {
+        login: document.getElementById("login_b").value,
+        pass: document.getElementById("pass_b").value,
+      };
+    });
+  });
+</script>
+</head>
+<body>
+<div class="main-container" id="login_page">
+  <form method="post" action="do_login.pl" id="log_form" spellcheck="false" class="login-form">
+    <div class="form-group">
+      <label for="login_b">Identifiant Freebox</label>
+      <div class="input-wrapper">
+        <input type="text" name="login" id="login_b" class="inputfield" placeholder="Identifiant" value="" tabindex="2" required autocomplete="username" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label for="pass_b">Mot de passe</label>
+      <div class="input-wrapper">
+        <input type="password" name="pass" id="pass_b" class="inputfield" placeholder="Mot de passe" tabindex="4" required autocomplete="current-password" />
+      </div>
+      <a href="./send_pass.pl" tabindex="7" class="forgot-password">Mot de passe oublié ?</a>
+    </div>
+    <input type="hidden" name="link" value="" aria-disabled="true" />
+    <button type="submit" class="btn-submit">Se connecter à mon compte Freebox</button>
+  </form>
+</div>
+</body>
+</html>
