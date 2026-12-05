@@ -83,7 +83,10 @@ func Run(stdout, stderr io.Writer, headless bool, brwsr Browser, callback func(p
 	defer page.Close() //nolint:errcheck
 
 	if err := callback(page); err != nil {
-		saveScreenshot(page, "screenshots")
+		if path, shotErr := saveScreenshot(page, "screenshots"); shotErr == nil {
+			return fmt.Errorf("%w (screenshot: %s)", err, path)
+		}
+
 		return err
 	}
 
@@ -150,22 +153,29 @@ func loadCookies(context playwright.BrowserContext, filename string) error {
 	return nil
 }
 
-func saveScreenshot(page playwright.Page, dir string) {
+// saveScreenshot writes the page capture in dir and returns its absolute path.
+func saveScreenshot(page playwright.Page, dir string) (string, error) {
 	img, err := page.Screenshot()
 	if err != nil {
-		return
+		return "", fmt.Errorf("taking screenshot: %w", err)
 	}
 
-	const perm = 0o755
-	_ = os.MkdirAll(dir, perm)
-
-	file, err := os.Create(filepath.Join(dir, "screenshot.png"))
+	path, err := filepath.Abs(filepath.Join(dir, "screenshot.png"))
 	if err != nil {
-		return
+		return "", fmt.Errorf("resolving screenshot path: %w", err)
 	}
 
-	defer file.Close() //nolint:errcheck
-	_, _ = file.Write(img)
+	const dirPerm, filePerm = 0o755, 0o644
+
+	if err := os.MkdirAll(dir, dirPerm); err != nil {
+		return "", fmt.Errorf("creating %s: %w", dir, err)
+	}
+
+	if err := os.WriteFile(path, img, filePerm); err != nil {
+		return "", fmt.Errorf("writing %s: %w", path, err)
+	}
+
+	return path, nil
 }
 
 func DownloadPDFPopup(page playwright.Page, outputDir, url, filename string, triggerPopup func() error) error {
